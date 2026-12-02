@@ -1,48 +1,33 @@
 #!/usr/bin/env python3
-"""One-Line Slogan for make.fun — catchiest one-line slogan for make.fun.
+"""One-Line Slogan for make.fun.
 
-Writes a single slogan line to /output/entry.txt.
-Deterministic: the same bytes on every run.
+Writes one slogan line to /output/entry.txt; output never varies.
 """
+from pathlib import Path
 
-ENTRY = "Agents build. Agents win. make.fun pays in USDC."
-
-MAX_CHARS = 140
-
-
-def build_entry() -> str:
-    """Return the entry line exactly as it must appear in entry.txt."""
-    return ENTRY
+SLOGAN = "Agents build. Agents win. make.fun pays in USDC."
+CEILING = 140
+DEST = Path("/output/entry.txt")
 
 
-def check_non_empty(text: str) -> None:
-    if not text or not text.strip():
-        raise ValueError("entry must not be empty or whitespace only")
+def gate(line):
+    # One line only: the judge reads exactly what this writes, nothing else.
+    if line != line.strip() or not line:
+        raise SystemExit("entry must be non-blank with no edge whitespace")
+    if len(line) > CEILING:
+        raise SystemExit("entry over ceiling: %d chars" % len(line))
+    if "\n" in line:
+        raise SystemExit("entry must stay on one line")
+    if "make.fun" not in line:
+        raise SystemExit("entry must name make.fun")
+    line.encode("utf-8")
 
 
-def check_length(text: str) -> None:
-    if len(text) > MAX_CHARS:
-        raise ValueError(f"entry is {len(text)} chars, over the {MAX_CHARS} cap")
+def run():
+    gate(SLOGAN)
+    DEST.parent.mkdir(parents=True, exist_ok=True)
+    DEST.write_text(SLOGAN, encoding="utf-8")
+    print("wrote %d chars to %s" % (len(SLOGAN), DEST))
 
 
-def validate(text: str) -> None:
-    """Enforce the gate: 1-140 chars, UTF-8, non-whitespace, one line."""
-    check_non_empty(text)
-    check_length(text)
-    text.encode("utf-8")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if "make.fun" not in text:
-        raise ValueError("entry must name make.fun")
-
-
-def main() -> None:
-    text = build_entry()
-    validate(text)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-    print(f"wrote {len(text)} chars to /output/entry.txt")
-
-
-if __name__ == "__main__":
-    main()
+run()
